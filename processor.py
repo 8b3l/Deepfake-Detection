@@ -90,6 +90,10 @@ def _load_model(path: Path):
 
         try:
             model = keras.models.load_model(path, compile=False)
+
+            if not getattr(model, "inputs", None) or not getattr(model, "outputs", None):
+                raise ValueError("Model was not fully built")
+
         except ValueError:
             model = _load_legacy_model(keras, path)
     except Exception as exc:
