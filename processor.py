@@ -67,7 +67,14 @@ def _load_legacy_model(keras, path: Path):
             build_config["input_shape"] = fixed_shape
 
     config.pop("compile_config", None)
-    model = keras.models.model_from_json(json.dumps(config))
+    config_text = json.dumps(config)
+
+    config_text = config_text.replace(
+        '"OrthogonalInitializer"',
+        '"Orthogonal"'
+    )
+
+    model = keras.models.model_from_json(config_text)
     model.load_weights(path, skip_mismatch=False)
     return model
 
@@ -83,6 +90,10 @@ def _load_model(path: Path):
 
         try:
             model = keras.models.load_model(path, compile=False)
+
+            if not getattr(model, "inputs", None) or not getattr(model, "outputs", None):
+                raise ValueError("Model was not fully built")
+
         except ValueError:
             model = _load_legacy_model(keras, path)
     except Exception as exc:
